@@ -101,6 +101,22 @@ describe('deduplicateFilename', () => {
     const set = new Set<string>(['NOTES']);
     expect(deduplicateFilename('NOTES', set)).toBe('NOTES (1)');
   });
+
+  // A Mac's default disk treats these as one file, so the second would overwrite the first.
+  it('treats names that differ only in letter case as a collision', () => {
+    const set = new Set<string>(['Report.pdf']);
+    expect(deduplicateFilename('report.PDF', set)).toBe('report (1).PDF');
+  });
+
+  it('checks the numbered candidates without regard to letter case', () => {
+    const set = new Set<string>(['foo.txt', 'FOO (1).TXT']);
+    expect(deduplicateFilename('Foo.txt', set)).toBe('Foo (2).txt');
+  });
+
+  it('treats composed and decomposed accents as a collision', () => {
+    const set = new Set<string>(['\u03ac.txt']);
+    expect(deduplicateFilename('\u03b1\u0301.txt', set)).toBe('\u03b1\u0301 (1).txt');
+  });
 });
 
 describe('assertWithinDir', () => {

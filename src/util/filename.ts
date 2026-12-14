@@ -124,10 +124,14 @@ function truncateToBytes(s: string, maxBytes: number): string {
 /**
  * If `desiredName` is not already in `existingNames`, return it unchanged.
  * Otherwise, append " (1)", " (2)", ... before the extension until unique.
+ * Names are compared without regard to letter case or accent composition,
+ * because macOS and Windows disks treat such names as one file.
  * The caller is responsible for tracking the set — this function is pure.
  */
 export function deduplicateFilename(desiredName: string, existingNames: Set<string>): string {
-  if (!existingNames.has(desiredName)) {
+  const fold = (name: string): string => name.normalize('NFC').toLowerCase();
+  const taken = new Set([...existingNames].map(fold));
+  if (!taken.has(fold(desiredName))) {
     return desiredName;
   }
 
@@ -139,7 +143,7 @@ export function deduplicateFilename(desiredName: string, existingNames: Set<stri
   const MAX_ATTEMPTS = 10_000;
   while (counter <= MAX_ATTEMPTS) {
     const candidate = `${base} (${counter})${ext}`;
-    if (!existingNames.has(candidate)) {
+    if (!taken.has(fold(candidate))) {
       return candidate;
     }
     counter += 1;
